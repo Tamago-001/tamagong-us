@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
 <link rel="icon" href="data:,">
-<title>スターダスト・ライアーズ</title>
+<title>たまごんぐあす</title>
 <style>
 :root{--bg0:#0b0e2a;--bg1:#1a1250;--ink:#f4f1ff;--mute:#a9a6d8;--y:#ffd84a;--yd:#c9971d;--pk:#ff7fc8;--pkd:#b8407f;--cy:#4fd6ff;--cyd:#2a8db0;--rd:#ff5a64;--rdd:#a82a35;--gn:#5ee08a;--gnd:#2a8d4f;--glass:rgba(24,20,70,.78);--line:rgba(255,255,255,.14);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
 --font:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif}
@@ -2210,11 +2210,11 @@ const UI = {
   clear() { scr(''); },
   title() {
     APP.mode = 'title'; HUD.hide(); Meet.hide(); Mini.close(); Cin.clear(); Snd.music('lobby');
-    scr('<div class="scr"><div class="logo">スターダスト<br>ライアーズ<small>STARDUST LIARS</small></div><p class="tag">うちゅうせんに ウソつきが まぎれている…</p>' +
+    scr('<div class="scr"><div class="logo">Tamagong Us<small>たまごんぐあす</small></div><p class="tag">うちゅうせんに ウソつきが まぎれている</p>' +
       '<div class="card"><div class="pv"><img id="pvImg" alt=""><div class="grow"><div class="lbl" style="margin-top:0">なまえ</div><input class="txt" id="inName" maxlength="8" autocomplete="off"></div></div>' +
       '<div class="lbl">いろ</div><div class="sws" id="swatches"></div><div class="lbl">ぼうし</div><div class="sws" id="hats"></div>' +
       '<div class="menu" style="margin-top:18px"><button class="btn big" id="bSolo">▶ ひとりで遊ぶ <small>CPU対戦</small></button><button class="btn c" id="bOnline">🌐 オンラインで遊ぶ</button><button class="btn k" id="bHow">あそびかた</button></div></div>' +
-      '<p class="note" style="margin-top:14px;text-align:center">ウソつき(ライアー)を見つけ出して追放しよう！<br>CPUが空き枠を埋めるので、いつでも遊べます</p></div>');
+      '<p class="note" style="margin-top:14px;text-align:center">ライアーを見つけ出して追放しよう！<br>CPUが空き枠を埋めるので、いつでも遊べます</p></div>');
     const inp = $('inName'); inp.value = APP.prof.name; inp.oninput = () => { APP.prof.name = inp.value.slice(0, 8) || 'ゲスト'; saveProf(); };
     profPicker(); $('bSolo').onclick = () => { Snd.unlock(); Snd.play('click'); APP.startSolo(); }; $('bOnline').onclick = () => { Snd.unlock(); Snd.play('click'); UI.online(); }; $('bHow').onclick = () => { Snd.play('click'); UI.howto(); };
   },
@@ -2230,7 +2230,7 @@ const UI = {
     $('bBack').onclick = () => { Snd.play('click'); UI.title(); };
   },
   online() {
-    scr('<div class="scr"><div class="card"><h2>🌐 オンライン</h2><div id="onStat" class="note">接続を確認しています…</div><div id="onBody" class="hide col">' +
+    scr('<div class="scr"><div class="card"><h2>オンライン</h2><div id="onStat" class="note">接続を確認しています…</div><div id="onBody" class="hide col">' +
       '<button class="btn c big" id="bCreate">ルームをつくる</button><div class="lbl">コードで参加</div><div class="row"><input class="txt grow" id="inCode" maxlength="5" placeholder="ABCDE" autocomplete="off" style="letter-spacing:.3em;text-transform:uppercase"><button class="btn" id="bJoin">参加</button></div>' +
       '<div class="lbl">いま開いているルーム</div><div class="rooms" id="rooms"><div class="note">探しています…</div></div></div>' +
       '<div class="err" id="onErr"></div><div class="row ctr" style="margin-top:10px"><button class="btn k s" id="bBack">もどる</button></div></div></div>');
