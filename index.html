@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
 <link rel="icon" href="data:,">
-<title>たまごんぐあす</title>
+<title>スターダスト・ライアーズ</title>
 <style>
 :root{--bg0:#0b0e2a;--bg1:#1a1250;--ink:#f4f1ff;--mute:#a9a6d8;--y:#ffd84a;--yd:#c9971d;--pk:#ff7fc8;--pkd:#b8407f;--cy:#4fd6ff;--cyd:#2a8db0;--rd:#ff5a64;--rdd:#a82a35;--gn:#5ee08a;--gnd:#2a8d4f;--glass:rgba(24,20,70,.78);--line:rgba(255,255,255,.14);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
 --font:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif}
@@ -69,6 +69,7 @@ input.txt:focus{border-color:var(--cy)}
 .rm{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-weight:800}
 .note{font-size:12px;color:var(--mute);line-height:1.6}
 .err{color:var(--rd);font-weight:800;font-size:14px;min-height:20px}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin:2px 0 4px;cursor:pointer}.chk input{width:18px;height:18px;accent-color:var(--cy)}
 
 .how{font-size:14px;line-height:1.75}.how h3{margin:14px 0 4px;color:var(--y);font-size:15px}.how p{margin:0}
 
@@ -2191,6 +2192,11 @@ function loadProf() {
 function saveProf() { try { localStorage.setItem('sl_prof', JSON.stringify(APP.prof)); } catch (e) {  } }
 function toast(msg) { const t = $('toast'), d = document.createElement('div'); d.textContent = msg; t.appendChild(d); setTimeout(() => d.remove(), 2700); while (t.children.length > 4) t.firstChild.remove(); }
 const scr = html => { $('scr').innerHTML = html || ''; };
+function inviteURL(code) {
+  const u = new URL(location.href), keep = new URLSearchParams(location.search).get('broker'); u.search = ''; u.hash = '';
+  u.searchParams.set('join', code); if (keep) u.searchParams.set('broker', keep);
+  return u.toString();
+}
 const roomOf = id => { const r = MAPDEF.rooms.find(q => q.id === id); return r ? r.name : ''; };
 const SET_UI = [
   ['total', 'プレイヤー数', v => v + '人'], ['liars', 'ライアーの数', v => v + '人'], ['tasks', 'タスクの数', v => v + '個'], ['kcd', 'ノックの間隔', v => v + '秒'],
@@ -2210,11 +2216,11 @@ const UI = {
   clear() { scr(''); },
   title() {
     APP.mode = 'title'; HUD.hide(); Meet.hide(); Mini.close(); Cin.clear(); Snd.music('lobby');
-    scr('<div class="scr"><div class="logo">Tamagong Us<small>たまごんぐあす</small></div><p class="tag">うちゅうせんに ウソつきが まぎれている</p>' +
+    scr('<div class="scr"><div class="logo">スターダスト<br>ライアーズ<small>STARDUST LIARS</small></div><p class="tag">うちゅうせんに ウソつきが まぎれている…</p>' +
       '<div class="card"><div class="pv"><img id="pvImg" alt=""><div class="grow"><div class="lbl" style="margin-top:0">なまえ</div><input class="txt" id="inName" maxlength="8" autocomplete="off"></div></div>' +
       '<div class="lbl">いろ</div><div class="sws" id="swatches"></div><div class="lbl">ぼうし</div><div class="sws" id="hats"></div>' +
       '<div class="menu" style="margin-top:18px"><button class="btn big" id="bSolo">▶ ひとりで遊ぶ <small>CPU対戦</small></button><button class="btn c" id="bOnline">🌐 オンラインで遊ぶ</button><button class="btn k" id="bHow">あそびかた</button></div></div>' +
-      '<p class="note" style="margin-top:14px;text-align:center">ライアーを見つけ出して追放しよう！<br>CPUが空き枠を埋めるので、いつでも遊べます</p></div>');
+      '<p class="note" style="margin-top:14px;text-align:center">ウソつき(ライアー)を見つけ出して追放しよう！<br>CPUが空き枠を埋めるので、いつでも遊べます</p></div>');
     const inp = $('inName'); inp.value = APP.prof.name; inp.oninput = () => { APP.prof.name = inp.value.slice(0, 8) || 'ゲスト'; saveProf(); };
     profPicker(); $('bSolo').onclick = () => { Snd.unlock(); Snd.play('click'); APP.startSolo(); }; $('bOnline').onclick = () => { Snd.unlock(); Snd.play('click'); UI.online(); }; $('bHow').onclick = () => { Snd.play('click'); UI.howto(); };
   },
@@ -2229,9 +2235,9 @@ const UI = {
       '<div class="row ctr" style="margin-top:14px"><button class="btn" id="bBack">もどる</button></div></div></div>');
     $('bBack').onclick = () => { Snd.play('click'); UI.title(); };
   },
-  online() {
-    scr('<div class="scr"><div class="card"><h2>オンライン</h2><div id="onStat" class="note">接続を確認しています…</div><div id="onBody" class="hide col">' +
-      '<button class="btn c big" id="bCreate">ルームをつくる</button><div class="lbl">コードで参加</div><div class="row"><input class="txt grow" id="inCode" maxlength="5" placeholder="ABCDE" autocomplete="off" style="letter-spacing:.3em;text-transform:uppercase"><button class="btn" id="bJoin">参加</button></div>' +
+  online(auto) {
+    scr('<div class="scr"><div class="card"><h2>🌐 オンライン</h2><div id="onStat" class="note">' + (Net.guess() === 'relay' ? 'サーバーにつないでいます…' : '接続を確認しています…') + '</div><div id="onBody" class="hide col">' +
+      '<button class="btn c big" id="bCreate">ルームをつくる</button><label class="chk"><input type="checkbox" id="inHide">リストにのせない（コードを伝えた友だちだけ）</label><div class="lbl">コードで参加</div><div class="row"><input class="txt grow" id="inCode" maxlength="5" placeholder="ABCDE" autocomplete="off" style="letter-spacing:.3em;text-transform:uppercase"><button class="btn" id="bJoin">参加</button></div>' +
       '<div class="lbl">いま開いているルーム</div><div class="rooms" id="rooms"><div class="note">探しています…</div></div></div>' +
       '<div class="err" id="onErr"></div><div class="row ctr" style="margin-top:10px"><button class="btn k s" id="bBack">もどる</button></div></div></div>');
     let stop = null; const back = () => { stop && stop(); UI.title(); };
@@ -2240,11 +2246,15 @@ const UI = {
     Net.init().then(ok => {
       if (!$('onStat')) return;
       if (!ok) {
-        $('onStat').innerHTML = 'オンライン対戦は、このページを共有された人が、サインインした状態で開いたときだけ使えます。公開リンクや、サインインなしでは使えません。<br>共有メニューで友だちを招待してから、同じページを開いてください。<br>いまは CPU対戦をお楽しみください。';
-        const rb = document.createElement('button'); rb.className = 'btn s'; rb.textContent = 'もういちど確認'; rb.style.marginTop = '10px'; rb.onclick = () => { Snd.play('click'); UI.online(); }; $('onStat').appendChild(rb);
+        $('onStat').innerHTML = Net.kind === 'relay'
+          ? 'オンラインのサーバーにつながりませんでした。ネットワークを確認して、もう一度ためしてください。<br>いまは CPU対戦をお楽しみください。'
+          : 'オンライン対戦は、このページを共有された人が、サインインした状態で開いたときだけ使えます。公開リンクや、サインインなしでは使えません。<br>共有メニューで友だちを招待してから、同じページを開いてください。<br>いまは CPU対戦をお楽しみください。';
+        const rb = document.createElement('button'); rb.className = 'btn s'; rb.textContent = Net.kind === 'relay' ? 'もういちど接続' : 'もういちど確認'; rb.style.marginTop = '10px'; rb.onclick = () => { Snd.play('click'); UI.online(auto); }; $('onStat').appendChild(rb);
         return;
       }
-      const idle = '友だちと同じページを開いて、ルームをつくる / 参加しよう。同じアカウントの別タブ・別端末でも試せます。';
+      const idle = Net.kind === 'relay'
+        ? 'ルームをつくってコードを友だちに伝えるか、リストやコードから参加しよう。ホストはゲーム中、このページを開いたままにしてね。'
+        : '友だちと同じページを開いて、ルームをつくる / 参加しよう。同じアカウントの別タブ・別端末でも試せます。';
       $('onStat').textContent = idle; $('onBody').classList.remove('hide');
       let busy = false, latest = [];
       const err = m => { const e = $('onErr'); if (e) e.textContent = m || ''; };
@@ -2254,7 +2264,7 @@ const UI = {
         try { const g = await fn(); if (!$('onBody')) { if (APP.net) { APP.net.leave(); APP.net = null; } return; } if (stop) stop(); APP.enterLobby(g, host); }
         catch (e) { lock(false); if ($('onStat')) $('onStat').textContent = idle; err(String((e && e.message) || e)); }
       };
-      $('bCreate').onclick = () => run('ルームをつくっています…', () => Net.create(APP.prof), true);
+      $('bCreate').onclick = () => run('ルームをつくっています…', () => Net.create(APP.prof, { hidden: $('inHide').checked }), true);
       const join = code => run('つないでいます…', () => Net.join(code, APP.prof), false);
       $('bJoin').onclick = () => join(($('inCode').value || '').trim());
       const draw = () => {
@@ -2267,13 +2277,15 @@ const UI = {
       };
       stop = Net.watch(list => { latest = list; draw(); });
       setTimeout(draw, 2600);
+      if (auto) { $('inCode').value = auto; join(auto); }
     });
   },
   lobby() {
     const g = APP.g; if (!g) return UI.title(); APP.mode = 'lobby'; HUD.hide(); Meet.hide(); Cin.clear(); Mini.close(); Snd.music('lobby');
-    const host = g.host;
+    const host = g.host, viaRelay = !!(g.code && APP.net && APP.net.ns && APP.net.ns.relay);
     scr('<div class="scr"><div class="card"><h2>🛸 ロビー ' + (g.code ? '<span class="code" id="lcode">' + escH(g.code) + '</span>' : '') + '<span class="grow"></span><span class="note" id="lcnt"></span></h2>' +
-      (g.code ? '<p class="note" style="margin:-4px 0 10px">友だちに このコードを伝えて、同じページから「参加」してもらおう。空き枠はCPUが埋めます。</p>' : '') +
+      (g.code ? '<p class="note" style="margin:-4px 0 10px">友だちに このコードを伝えて、' + (viaRelay ? 'このゲームのページから「オンライン」→「参加」してもらおう。' : '同じページから「参加」してもらおう。') + '空き枠はCPUが埋めます。' + (APP.net && APP.net.hidden ? '（リストには出ません）' : '') + (viaRelay && host ? '<br>ホストは、ゲームが終わるまでこのページを開いたままにしてね。' : '') + '</p>' : '') +
+      (g.code && viaRelay ? '<div class="row ctr" style="margin:-2px 0 10px"><button class="btn k s" id="bLink">🔗 招待リンクをコピー</button></div>' : '') +
       '<div class="roster" id="roster"></div>' +
       '<div class="lbl">じぶんの見た目</div><div class="pv" style="margin-bottom:6px"><img id="pvImg" alt=""><div class="grow"><input class="txt" id="inName" maxlength="8" autocomplete="off"></div></div><div class="sws" id="swatches"></div><div class="sws" id="hats" style="margin-top:8px"></div>' +
       '<div class="lbl">ルール設定' + (host ? '' : '（ホストが決めます）') + '</div><div id="sets"></div>' +
@@ -2282,6 +2294,7 @@ const UI = {
     const inp = $('inName'); inp.value = APP.prof.name; inp.oninput = () => { APP.prof.name = inp.value.slice(0, 8) || 'ゲスト'; saveProf(); apply(); };
     APP.redrawPick = profPicker(apply, () => g.rosterList().filter(r => r.pid !== myPid && r.kind === 0).map(r => r.color)); apply();
     $('bLeave').onclick = () => { Snd.play('click'); APP.leave(); };
+    const lk = $('bLink'); if (lk) lk.onclick = () => { Snd.play('click'); const u = inviteURL(g.code), done = () => toast('招待リンクをコピーしました'); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, () => toast(u)); else toast(u); };
     if (host) $('bStart').onclick = () => { Snd.play('click'); const ok = g.startGame(); if (!ok) $('lerr').textContent = 'プレイヤーが足りません'; };
     UI.lobbySig = ''; UI.lobbyTick();
   },
@@ -2546,7 +2559,7 @@ const NET_ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const NET_OPS = 'krevtsfoc';
 const NET_LIMIT = 3600;
 const NET_KEYS = ['g', 'r', 'sn', 'ht', 'hk', 'x', 'y', 'f', 's', 'hd', 'p', 'ob', 'sv', 'pk', 'sl'];
-const NET_CLOCK = { now: () => Date.now(), sleep: ms => new Promise(r => setTimeout(r, ms)) };
+const NET_CLOCK = { now: () => Date.now(), sleep: ms => new Promise(r => setTimeout(r, ms)), after: (ms, fn) => setTimeout(fn, ms), cancel: h => clearTimeout(h) };
 const netBytes = s => unescape(encodeURIComponent(s)).length;
 const plainJson = o => JSON.parse(JSON.stringify(o));
 const ours = m => Object.assign(new Error(m), { ours: true });
@@ -2565,8 +2578,8 @@ function netFail(e) {
   return '接続に失敗しました。';
 }
 class NetSession {
-  constructor(game, ns, isHost, deps, code) {
-    this.g = game; this.ns = ns; this.host = isHost; this.deps = deps; this.code = code; this.me = game.myPid;
+  constructor(game, ns, isHost, deps, code, hidden) {
+    this.g = game; this.ns = ns; this.host = isHost; this.deps = deps; this.code = code; this.me = game.myPid; this.hidden = !!hidden;
     this.seq = 0; this.outbox = []; this.acks = {}; this.svs = {}; this.lastSeq = {}; this.absent = {}; this.profSeen = {};
     this.snapT = 0; this.sendT = 0; this.lastSn = null; this.lastSent = '';
     this.hostLost = 0; this.offline = 0; this.lostFired = false; this.stalled = false; this.hostPid = isHost ? this.me : null;
@@ -2643,7 +2656,7 @@ class NetSession {
       this.absent[r.pid] = (this.absent[r.pid] || 0) + dt;
       if (this.absent[r.pid] > 6) { g.removePid(r.pid); for (const m of [this.absent, this.lastSeq, this.acks, this.svs, this.profSeen]) delete m[r.pid]; }
     }
-    this.snapT += dt; if (this.snapT >= 0.1) { this.snapT = 0; this.publish(); }
+    this.snapT += dt; if (this.snapT >= (this.ns.relay && g.phase === PH.LOBBY ? 0.25 : 0.1)) { this.snapT = 0; this.publish(); }
   }
   fit(st) {
     const sn = st.sn; let n = sizeOf(st); if (n > this.maxBytes) this.maxBytes = n;
@@ -2659,7 +2672,7 @@ class NetSession {
     const st = {
       g: this.code, r: 'h', sn: g.buildSnapshot(this.acks, this.svs), ht: this.ht, hk: this.keys ? this.keys.pub : null,
       x: null, y: null, f: null, s: null, hd: null,
-      sl: { h: cleanText((mine && mine.name) || 'ホスト', 8), n: list.filter(r => r.kind === 0).length, o: g.phase === PH.LOBBY ? 1 : 0 },
+      sl: this.hidden ? null : { h: cleanText((mine && mine.name) || 'ホスト', 8), n: list.filter(r => r.kind === 0).length, o: g.phase === PH.LOBBY ? 1 : 0 },
     };
     if (me && g.phase >= PH.INTRO) { st.x = Math.round(me.x); st.y = Math.round(me.y); st.f = me.fx > 0 ? 1 : 0; st.s = (me.moving ? 1 : 0) | (me.scan ? 2 : 0); st.hd = me.holding == null ? -1 : me.holding; }
     return this.push(plainJson(this.fit(st)));
@@ -2713,15 +2726,39 @@ class NetSession {
 const Net = {
   deps: {
     ns: async () => {
-      for (let i = 0; i < 30; i++) { if (typeof claude !== 'undefined' && claude && claude.use) return claude.use('room'); await sleep(100); }
-      return null;
+      const framed = Net.framed();
+      for (let i = 0, n = framed ? 30 : 1; i < n; i++) {
+        if (typeof claude !== 'undefined' && claude && claude.use) { Net.kind = 'room'; return claude.use('room'); }
+        if (i + 1 < n) await sleep(100);
+      }
+      if (framed && Net.artifactHost()) { Net.kind = 'room'; return null; }
+      Net.kind = 'relay';
+      const relay = new Relay({ urls: Net.brokers() }).start();
+      if (typeof addEventListener === 'function') addEventListener('online', () => relay.nudge());
+      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) relay.nudge(); });
+      if (await relay.ready(RELAY_TUNE.connect)) { Net._relay = relay; return relay; }
+      relay.close(); return null;
     },
     makeGame: (host, pid) => APP.makeGame(host, pid),
     onSession: (sess, g, isHost, hostPid) => { APP.net = sess; APP.hostPid = hostPid; },
     onHostLost: () => { toast('ホストとの接続が切れました'); APP.leave(); },
     onStall: on => toast(on ? 'ホストの応答を待っています…' : 'つながりました'),
   },
+  kind: '',
   _ns: undefined,
+  _relay: null,
+  framed() { try { return typeof window !== 'undefined' && window.self !== window.top; } catch (e) { return true; } },
+  artifactHost() { return typeof location !== 'undefined' && /(^|\.)(claudeusercontent\.com|claude\.ai)$/i.test(location.hostname || ''); },
+  guess() { return typeof claude !== 'undefined' || (this.framed() && this.artifactHost()) ? 'room' : 'relay'; },
+  brokers() {
+    try {
+      const q = new URLSearchParams(location.search).get('broker');
+      if (q) { const l = q.split(',').map(s => s.trim()).filter(s => /^wss?:\/\/[^\s/?#]+(?:\/[^\s?#]*)?$/.test(s)).slice(0, 4); if (l.length) return l; }
+    } catch (e) { }
+    return RELAY_BROKERS.slice();
+  },
+  warm() { if (this.guess() === 'room') this.getNs(); },
+  dispose() { const r = this._relay; this._relay = null; this._ns = undefined; if (r) r.close(); },
   getNs() {
     if (!this._ns) this._ns = Promise.resolve().then(() => this.deps.ns()).then(n => n || null, () => null).then(n => { if (!n) this._ns = undefined; return n; });
     return this._ns;
@@ -2730,7 +2767,7 @@ const Net = {
   roomList(ns) {
     const list = [];
     for (const p of ns.peers()) {
-      if (p.sameTab || p.kind !== 'viewer') continue;
+      if (p.sameTab || (p.kind !== 'viewer' && p.kind !== 'list')) continue;
       const q = p.presence, s = q && q.sl;
       if (q && q.r === 'h' && s && s.o === 1 && typeof q.g === 'string' && /^[A-Z2-9]{5}$/.test(q.g)) list.push({ code: q.g, host: cleanText(s.h || '?', 8), n: s.n | 0, max: 10 });
     }
@@ -2760,18 +2797,21 @@ const Net = {
     });
     return () => { dead = true; if (off) off(); if (timer) clearInterval(timer); };
   },
-  async create(prof) {
+  async create(prof, opt) {
     const ns = await this.getNs(); if (!ns) throw ours('オンラインに接続できません');
     const mine = await waitFor(() => ns.peers().find(q => q.sameTab), 6000); if (!mine) throw ours('接続できませんでした');
+    if (ns.relay && !ns.connected()) throw ours('サーバーにつながっていません。少し待ってから、もう一度ためしてください。');
     let code = '';
     for (let i = 0; i < 20 && !code; i++) {
       let c = ''; for (let k = 0; k < 5; k++) c += NET_ALPHA[(Math.random() * NET_ALPHA.length) | 0];
-      if (!this.codeTaken(ns, c)) code = c;
+      if (this.codeTaken(ns, c)) continue;
+      if (ns.relay && await ns.probe(c, 900)) continue;
+      code = c;
     }
     if (!code) throw ours('ルームを作れませんでした');
     try {
       const me = mine.peer, g = this.deps.makeGame(true, me); g.code = code; g.addHuman(me, cleanText(prof.name, 8) || 'ゲスト', prof.color | 0, prof.hat | 0);
-      const sess = new NetSession(g, ns, true, this.deps, code); await sess.initKeys();
+      const sess = new NetSession(g, ns, true, this.deps, code, opt && opt.hidden); await sess.initKeys();
       const err = await sess.hello(); if (err) { sess.leave(); throw err; }
       this.deps.onSession(sess, g, true, me); return g;
     } catch (e) { throw ours(netFail(e)); }
@@ -2780,17 +2820,434 @@ const Net = {
     code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!/^[A-Z2-9]{5}$/.test(code)) throw ours('コードは5文字です');
     const ns = await this.getNs(); if (!ns) throw ours('オンラインに接続できません');
     const mine = await waitFor(() => ns.peers().find(q => q.sameTab), 6000); if (!mine) throw ours('接続できませんでした');
-    const host = await waitFor(() => this.findHost(ns, code), 6000);
-    if (!host) throw ours('ルームが見つかりません。コードと、ホストがこのページを開いているかを確認してください。');
-    const sn = host.presence.sn; if (sn.ph !== PH.LOBBY) throw ours('すでにゲーム中です'); if (sn.ro.filter(r => r[4] === 0).length >= 10) throw ours('ルームが満員です');
+    if (ns.relay) { if (!ns.connected()) throw ours('サーバーにつながっていません。少し待ってから、もう一度ためしてください。'); ns.enter(code); }
+    let joined = false;
     try {
+      const host = await waitFor(() => this.findHost(ns, code), 6000);
+      if (!host) throw ours('ルームが見つかりません。コードと、ホストがこのページを開いているかを確認してください。');
+      const sn = host.presence.sn; if (sn.ph !== PH.LOBBY) throw ours('すでにゲーム中です'); if (sn.ro.filter(r => r[4] === 0).length >= 10) throw ours('ルームが満員です');
       const g = this.deps.makeGame(false, mine.peer); g.code = code;
       const sess = new NetSession(g, ns, false, this.deps, code); sess.profile(prof); await sess.initKeys();
       const err = await sess.hello(); if (err) { sess.leave(); throw err; }
-      this.deps.onSession(sess, g, false, host.peer); sess.tick(0.2); return g;
+      this.deps.onSession(sess, g, false, host.peer); sess.tick(0.2); joined = true; return g;
     } catch (e) { throw ours(netFail(e)); }
+    finally { if (ns.relay && !joined) ns.exit(); }
   },
 };
+
+const RELAY_ROOT = 'stardust-liars/v1';
+const RELAY_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const RELAY_CODE = /^[A-Z2-9]{5}$/;
+const RELAY_PEER = /^[a-z0-9]{6,24}$/;
+const RELAY_TOPIC = /^stardust-liars\/v1\/(?:r\/([A-Z2-9]{5})\/([a-z0-9]{6,24})|l\/([A-Z2-9]{5}))$/;
+const RELAY_LIST_FILTER = RELAY_ROOT + '/l/+';
+const RELAY_TUNE = {
+  keepAlive: 30, ping: 12000, silent: 26000, connect: 8000, gap: 30, beat: 2000, listEvery: 1500,
+  memberTtl: 6000, listTtl: 5000, remember: 30000, maxPayload: 8192, maxPacket: 65536, maxMembers: 32, maxRooms: 64,
+  maxBuffered: 262144, maxBytes: 4096, backoff: [1000, 2000, 3000, 5000, 8000, 15000],
+};
+const RELAY_TE = new TextEncoder(), RELAY_TD = new TextDecoder(), RELAY_NONE = new Uint8Array(0);
+const relayRoomTopic = (code, id) => RELAY_ROOT + '/r/' + code + '/' + id;
+const relayRoomFilter = code => RELAY_ROOT + '/r/' + code + '/+';
+const relayListTopic = code => RELAY_ROOT + '/l/' + code;
+const relayFail = (code, message) => Object.assign(new Error(message || code), { code });
+function relayId(n) {
+  const a = '0123456789abcdefghijklmnopqrstuvwxyz', c = globalThis.crypto; let s = '';
+  if (c && c.getRandomValues) { const b = c.getRandomValues(new Uint8Array(n)); for (let i = 0; i < n; i++) s += a[b[i] % 36]; }
+  else for (let i = 0; i < n; i++) s += a[(Math.random() * 36) | 0];
+  return s;
+}
+function relayFreeze(o, d) {
+  if (o === null || typeof o !== 'object') return o;
+  if ((d | 0) > 10) throw new Error('deep');
+  for (const k of Object.keys(o)) relayFreeze(o[k], (d | 0) + 1);
+  return Object.freeze(o);
+}
+function relayJoin(a, b) { const out = new Uint8Array(a.length + b.length); out.set(a); out.set(b, a.length); return out; }
+function mqVarint(n) { const a = []; do { let b = n & 127; n >>>= 7; if (n) b |= 128; a.push(b); } while (n); return a; }
+function mqString(s) { const b = RELAY_TE.encode(s), out = new Uint8Array(2 + b.length); out[0] = b.length >> 8; out[1] = b.length & 255; out.set(b, 2); return out; }
+function mqPacket(first, parts) {
+  let n = 0; for (const p of parts) n += p.length;
+  const head = mqVarint(n), out = new Uint8Array(1 + head.length + n); out[0] = first; out.set(head, 1);
+  let o = 1 + head.length; for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+const mqId = pid => Uint8Array.of(pid >> 8, pid & 255);
+const mqConnect = (cid, keep) => mqPacket(0x10, [Uint8Array.of(0, 4, 77, 81, 84, 84, 4, 2, keep >> 8, keep & 255), mqString(cid)]);
+const mqSubscribe = (pid, filters) => mqPacket(0x82, [mqId(pid), ...filters.map(f => { const s = mqString(f), o = new Uint8Array(s.length + 1); o.set(s); return o; })]);
+const mqUnsubscribe = (pid, filters) => mqPacket(0xa2, [mqId(pid), ...filters.map(mqString)]);
+const mqPublish = (topic, payload) => mqPacket(0x30, [mqString(topic), payload]);
+const MQ_PING = Uint8Array.of(0xc0, 0), MQ_BYE = Uint8Array.of(0xe0, 0);
+
+class MqttLink {
+  constructor(opt) {
+    this.url = opt.url; this.cid = opt.cid; this.WS = opt.WS; this.onUp = opt.onUp; this.onDown = opt.onDown; this.onMessage = opt.onMessage;
+    this.up = false; this.ws = null; this.dead = false; this.tries = 0; this.pid = 0; this.buf = RELAY_NONE; this.skip = 0;
+    this.want = new Set(); this.subs = new Set(); this.guard = null; this.pinger = null; this.retry = null;
+    this.lastIn = 0; this.openedAt = 0; this.error = '';
+  }
+  start() { if (!this.dead && !this.ws && !this.retry) this.connect(); }
+  connect() {
+    this.retry = null; this.error = '';
+    let ws;
+    try { ws = new this.WS(this.url, 'mqtt'); } catch (e) { this.error = 'open'; this.lost(); return; }
+    try { ws.binaryType = 'arraybuffer'; } catch (e) { }
+    this.ws = ws; this.buf = RELAY_NONE; this.skip = 0; this.lastIn = NET_CLOCK.now();
+    this.guard = NET_CLOCK.after(RELAY_TUNE.connect, () => { this.guard = null; this.error = 'timeout'; this.cut(ws); });
+    ws.onopen = () => { if (this.ws === ws) this.put(mqConnect(this.cid, RELAY_TUNE.keepAlive), true); };
+    ws.onmessage = ev => { if (this.ws === ws) this.receive(ws, ev.data); };
+    ws.onerror = () => { if (this.ws === ws && !this.error) this.error = 'socket'; };
+    ws.onclose = () => { if (this.ws === ws) { this.ws = null; this.lost(); } };
+  }
+  cut(ws) {
+    if (!ws || this.ws !== ws) return;
+    this.ws = null;
+    try { ws.close(); } catch (e) { }
+    this.lost();
+  }
+  lost() {
+    NET_CLOCK.cancel(this.guard); NET_CLOCK.cancel(this.pinger); this.guard = this.pinger = null;
+    const was = this.up; this.up = false; this.subs.clear(); this.buf = RELAY_NONE; this.skip = 0;
+    if (was) { if (NET_CLOCK.now() - this.openedAt > 10000) this.tries = 0; this.onDown(this); }
+    if (this.dead) return;
+    const wait = RELAY_TUNE.backoff[Math.min(this.tries, RELAY_TUNE.backoff.length - 1)]; this.tries++;
+    this.retry = NET_CLOCK.after(Math.round(wait * (1 + Math.random() * 0.5)), () => { this.retry = null; if (!this.dead) this.connect(); });
+  }
+  nudge() {
+    if (this.dead || this.up || this.ws) return;
+    NET_CLOCK.cancel(this.retry); this.retry = null; this.tries = 0; this.connect();
+  }
+  receive(ws, data) {
+    let bytes;
+    if (data instanceof ArrayBuffer) bytes = new Uint8Array(data);
+    else if (ArrayBuffer.isView(data)) bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+    else return;
+    this.lastIn = NET_CLOCK.now();
+    try { this.feed(bytes); } catch (e) { this.error = 'protocol'; this.cut(ws); }
+  }
+  feed(chunk) {
+    const buf = this.buf.length ? relayJoin(this.buf, chunk) : chunk; let pos = 0;
+    for (;;) {
+      if (this.skip > 0) {
+        const n = Math.min(this.skip, buf.length - pos); pos += n; this.skip -= n;
+        if (this.skip > 0) break;
+        continue;
+      }
+      if (buf.length - pos < 2) break;
+      let len = 0, mul = 1, i = pos + 1, k = 0, done = false;
+      while (k < 4 && i < buf.length) { const b = buf[i++]; len += (b & 127) * mul; mul *= 128; k++; if (!(b & 128)) { done = true; break; } }
+      if (!done) { if (k >= 4) throw new Error('length'); break; }
+      if (len > RELAY_TUNE.maxPacket) { this.skip = len; pos = i; continue; }
+      if (buf.length - i < len) break;
+      this.packet(buf[pos], buf.subarray(i, i + len));
+      pos = i + len;
+    }
+    this.buf = pos < buf.length ? buf.slice(pos) : RELAY_NONE;
+  }
+  packet(first, body) {
+    const type = first >> 4;
+    if (type === 3) { this.incoming(first, body); return; }
+    if (type === 2 && !this.up) { if (body.length >= 2 && body[1] === 0) this.opened(); else { this.error = 'refused'; this.cut(this.ws); } }
+  }
+  incoming(first, body) {
+    const qos = (first >> 1) & 3;
+    if (body.length < 2) return;
+    let o = 2 + ((body[0] << 8) | body[1]);
+    if (o > body.length) return;
+    const topic = RELAY_TD.decode(body.subarray(2, o));
+    if (qos > 0) {
+      if (body.length < o + 2) return;
+      if (qos === 1) this.put(Uint8Array.of(0x40, 2, body[o], body[o + 1]), true);
+      o += 2;
+    }
+    try { this.onMessage(this, topic, body.subarray(o)); } catch (e) { if (typeof console !== 'undefined') console.error('relay message', e); }
+  }
+  opened() {
+    NET_CLOCK.cancel(this.guard); this.guard = null; this.up = true; this.openedAt = NET_CLOCK.now(); this.error = '';
+    this.syncFilters(); this.armPing(); this.onUp(this);
+  }
+  armPing() {
+    this.pinger = NET_CLOCK.after(RELAY_TUNE.ping, () => {
+      this.pinger = null; if (!this.up || !this.ws) return;
+      if (NET_CLOCK.now() - this.lastIn > RELAY_TUNE.silent) { this.error = 'silent'; this.cut(this.ws); return; }
+      this.put(MQ_PING, true); this.armPing();
+    });
+  }
+  put(bytes, force) {
+    const ws = this.ws;
+    if (!ws || ws.readyState !== 1) return false;
+    if (!force && ws.bufferedAmount > RELAY_TUNE.maxBuffered) return false;
+    try { ws.send(bytes); return true; } catch (e) { return false; }
+  }
+  send(bytes, force) { return this.up && this.put(bytes, force); }
+  nextPid() { this.pid = this.pid % 65535 + 1; return this.pid; }
+  setFilters(set) { this.want = new Set(set); if (this.up) this.syncFilters(); }
+  syncFilters() {
+    const add = [...this.want].filter(f => !this.subs.has(f)), del = [...this.subs].filter(f => !this.want.has(f));
+    if (add.length) { this.put(mqSubscribe(this.nextPid(), add), true); for (const f of add) this.subs.add(f); }
+    if (del.length) { this.put(mqUnsubscribe(this.nextPid(), del), true); for (const f of del) this.subs.delete(f); }
+  }
+  close() {
+    this.dead = true; NET_CLOCK.cancel(this.guard); NET_CLOCK.cancel(this.pinger); NET_CLOCK.cancel(this.retry); this.guard = this.pinger = this.retry = null;
+    const ws = this.ws; this.ws = null; this.up = false;
+    if (ws) { try { if (ws.readyState === 1) ws.send(MQ_BYE); ws.close(); } catch (e) { } }
+  }
+}
+
+class Relay {
+  constructor(opt) {
+    opt = opt || {};
+    this.relay = true; this.id = opt.id || relayId(12);
+    this.urls = (opt.urls && opt.urls.length ? opt.urls : RELAY_BROKERS).slice(0, 4);
+    this.WS = opt.WS || globalThis.WebSocket;
+    this.mine = Object.freeze({}); this.mineAt = NET_CLOCK.now(); this.selfObj = null;
+    this.q = 0; this.lastPub = 0; this.dirty = false; this.flushing = null; this.pubRoom = null;
+    this.listCode = null; this.listSig = ''; this.listAt = 0;
+    this.room = null; this.probes = new Map(); this.listeners = new Set(); this.waiters = new Set();
+    this.members = new Map(); this.rooms = new Map(); this.seen = new Map();
+    this.ver = 0; this.cacheVer = -1; this.cache = Object.freeze([]); this.sweepAt = 0;
+    this.timer = null; this.closed = false; this.started = false;
+    this.stats = { sent: 0, bytes: 0, maxBytes: 0, got: 0, dup: 0, bad: 0 };
+    const tag = this.id.slice(0, 18);
+    this.links = typeof this.WS === 'function' ? this.urls.map((url, i) => new MqttLink({
+      url, cid: 'sl' + tag + String.fromCharCode(97 + i), WS: this.WS,
+      onUp: l => this.linkUp(l), onDown: l => this.linkDown(l), onMessage: (l, t, b) => this.route(t, b),
+    })) : [];
+  }
+  start() {
+    if (this.started || this.closed) return this;
+    this.started = true;
+    for (const l of this.links) l.start();
+    this.arm();
+    return this;
+  }
+  arm() {
+    this.timer = NET_CLOCK.after(100, () => {
+      this.timer = null; if (this.closed) return;
+      try { this.pump(); } catch (e) { if (typeof console !== 'undefined') console.error('relay', e); }
+      this.arm();
+    });
+  }
+  nudge() { if (!this.closed) for (const l of this.links) l.nudge(); }
+  connected() { return this.links.some(l => l.up); }
+  status() { return this.links.map(l => ({ url: l.url, up: l.up, error: l.error, tries: l.tries })); }
+  ready(ms) {
+    return new Promise(res => {
+      if (this.connected()) { res(true); return; }
+      if (this.closed || !this.links.length) { res(false); return; }
+      let timer = null;
+      const fin = v => { if (!this.waiters.delete(fin)) return; NET_CLOCK.cancel(timer); res(v); };
+      timer = NET_CLOCK.after(ms, () => fin(false));
+      this.waiters.add(fin);
+    });
+  }
+  linkUp() {
+    if (this.closed) return;
+    this.ver++;
+    for (const w of [...this.waiters]) w(true);
+    if (this.codeOf(this.mine)) { this.dirty = true; this.lastPub = 0; this.flush(); this.publishList(true); }
+  }
+  linkDown() { this.ver++; }
+  codeOf(o) { return o && typeof o.g === 'string' && RELAY_CODE.test(o.g) ? o.g : null; }
+  filters() {
+    const s = new Set();
+    if (this.room) s.add(relayRoomFilter(this.room));
+    for (const c of this.probes.keys()) s.add(relayRoomFilter(c));
+    if (this.listeners.size) s.add(RELAY_LIST_FILTER);
+    return s;
+  }
+  syncSubs() { const s = this.filters(); for (const l of this.links) l.setFilters(s); }
+  enter(code) {
+    if (this.closed || !RELAY_CODE.test(code) || this.room === code) return;
+    this.members.clear(); this.room = code; this.ver++; this.syncSubs();
+  }
+  exit() {
+    if (!this.room) return;
+    this.room = null; this.members.clear(); this.ver++; this.syncSubs();
+  }
+  probe(code, ms) {
+    return new Promise(res => {
+      if (this.closed || !RELAY_CODE.test(code)) { res(false); return; }
+      const rec = this.probes.get(code) || { n: 0, hit: false };
+      rec.n++; this.probes.set(code, rec); this.syncSubs();
+      NET_CLOCK.after(ms, () => { const hit = rec.hit; if (--rec.n <= 0) this.probes.delete(code); this.syncSubs(); res(hit); });
+    });
+  }
+  onPeers(fn) {
+    const rec = { fn, ver: -1, last: new Map() };
+    this.listeners.add(rec); if (this.listeners.size === 1) this.syncSubs();
+    return () => {
+      if (!this.listeners.delete(rec)) return;
+      if (!this.listeners.size) { this.rooms.clear(); this.ver++; this.syncSubs(); }
+    };
+  }
+  peers() { this.refresh(); return this.cache; }
+  refresh() {
+    const t = NET_CLOCK.now();
+    if (t - this.sweepAt >= 200) this.sweep(t);
+    if (this.cacheVer === this.ver) return;
+    this.cacheVer = this.ver; this.cache = this.build();
+  }
+  sweep(t) {
+    this.sweepAt = t;
+    for (const [id, m] of this.members) if (t - m.seen > RELAY_TUNE.memberTtl) { this.members.delete(id); this.ver++; }
+    for (const [code, e] of this.rooms) if (t - e.seen > RELAY_TUNE.listTtl) { this.rooms.delete(code); this.ver++; }
+    for (const [k, s] of this.seen) if (t - s.at > RELAY_TUNE.remember) this.seen.delete(k);
+  }
+  selfPeer() {
+    const s = this.selfObj;
+    if (!s || s.presence !== this.mine || s.updatedAt !== this.mineAt) this.selfObj = Object.freeze({ peer: this.id, by: null, isMe: true, sameTab: true, kind: 'viewer', guest: false, presence: this.mine, updatedAt: this.mineAt });
+    return this.selfObj;
+  }
+  build() {
+    const out = [this.selfPeer()];
+    for (const m of this.members.values()) out.push(m.obj || (m.obj = Object.freeze({ peer: m.peer, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence: m.presence, updatedAt: m.at })));
+    for (const e of this.rooms.values()) {
+      out.push(e.obj || (e.obj = Object.freeze({
+        peer: 'l-' + e.code, by: null, isMe: false, sameTab: false, kind: 'list', guest: false, updatedAt: e.at,
+        presence: Object.freeze({ g: e.code, r: 'h', sl: Object.freeze({ h: e.info.h, n: e.info.n, o: e.info.o }) }),
+      })));
+    }
+    return Object.freeze(out);
+  }
+  presence(patch) {
+    if (this.closed) return Promise.reject(relayFail('invalid_argument', 'closed'));
+    const cur = Object.assign({}, this.mine);
+    for (const k of Object.keys(patch || {})) { if (patch[k] === null) delete cur[k]; else cur[k] = patch[k]; }
+    let json;
+    try { json = JSON.stringify(cur); } catch (e) { return Promise.reject(relayFail('invalid_argument', 'not serializable')); }
+    const bytes = netBytes(json);
+    if (bytes > RELAY_TUNE.maxBytes) return Promise.reject(relayFail('invalid_argument', 'merged presence is ' + bytes + ' bytes'));
+    this.mine = relayFreeze(JSON.parse(json), 0); this.mineAt = NET_CLOCK.now(); this.ver++;
+    if (!Object.keys(cur).length) { this.bye(); return Promise.resolve(); }
+    const g = this.codeOf(this.mine);
+    if (g && g !== this.room) this.enter(g);
+    this.dirty = true; this.flush();
+    return Promise.resolve();
+  }
+  flush() {
+    if (!this.dirty || this.closed) return;
+    const wait = RELAY_TUNE.gap - (NET_CLOCK.now() - this.lastPub);
+    if (wait > 0) { if (!this.flushing) this.flushing = NET_CLOCK.after(wait, () => { this.flushing = null; this.flush(); }); return; }
+    this.publishMine();
+  }
+  publishMine() {
+    const g = this.codeOf(this.mine); this.dirty = false;
+    if (this.pubRoom && this.pubRoom !== g) { this.put(relayRoomTopic(this.pubRoom, this.id), { p: null }, true); this.pubRoom = null; }
+    if (!g) { this.dropList(); return; }
+    this.pubRoom = g; this.lastPub = NET_CLOCK.now();
+    this.put(relayRoomTopic(g, this.id), { p: this.mine }, false);
+    this.publishList(false);
+  }
+  publishList(force) {
+    const m = this.mine, g = this.codeOf(m), sl = g && m.r === 'h' && m.sl && typeof m.sl === 'object' && !Array.isArray(m.sl) ? m.sl : null;
+    if (!sl) { this.dropList(); return; }
+    if (this.listCode && this.listCode !== g) this.dropList();
+    const t = NET_CLOCK.now(), sig = JSON.stringify(sl);
+    if (!force && this.listCode === g && sig === this.listSig && t - this.listAt < RELAY_TUNE.listEvery) return;
+    this.listCode = g; this.listSig = sig; this.listAt = t;
+    this.put(relayListTopic(g), { o: this.id, p: sl }, false);
+  }
+  dropList() {
+    if (!this.listCode) return;
+    const code = this.listCode; this.listCode = null; this.listSig = '';
+    this.put(relayListTopic(code), { o: this.id, p: null }, true);
+  }
+  bye() {
+    this.dirty = false; NET_CLOCK.cancel(this.flushing); this.flushing = null;
+    if (this.pubRoom) { this.put(relayRoomTopic(this.pubRoom, this.id), { p: null }, true); this.pubRoom = null; }
+    this.dropList(); this.exit();
+  }
+  put(topic, fields, force) {
+    const bytes = RELAY_TE.encode(JSON.stringify(Object.assign({ q: ++this.q }, fields)));
+    if (bytes.length > RELAY_TUNE.maxPayload) { this.stats.bad++; return false; }
+    const pkt = mqPublish(topic, bytes); let n = 0;
+    for (const l of this.links) if (l.send(pkt, force)) n++;
+    this.stats.sent++; this.stats.bytes += bytes.length; if (bytes.length > this.stats.maxBytes) this.stats.maxBytes = bytes.length;
+    return n > 0;
+  }
+  pump() {
+    const t = NET_CLOCK.now(); this.sweep(t);
+    if (this.dirty) this.flush();
+    if (this.codeOf(this.mine)) {
+      if (t - this.lastPub >= RELAY_TUNE.beat) { this.dirty = true; this.flush(); }
+      else this.publishList(false);
+    }
+    this.notify();
+  }
+  notify() {
+    for (const l of this.listeners) {
+      if (l.ver === this.ver) continue;
+      l.ver = this.ver;
+      const peers = this.peers(), prev = l.last, cur = new Map(peers.map(p => [p.peer, p]));
+      const joined = peers.filter(p => !prev.has(p.peer)), left = [...prev.values()].filter(p => !cur.has(p.peer)), updated = peers.filter(p => prev.has(p.peer) && prev.get(p.peer) !== p);
+      l.last = cur;
+      try { l.fn({ peers, joined, left, updated }); } catch (e) { if (typeof console !== 'undefined') console.error('relay listener', e); }
+    }
+  }
+  fresh(topic, q) {
+    const s = this.seen.get(topic);
+    if (s && q <= s.q) return false;
+    this.seen.set(topic, { q, at: NET_CLOCK.now() }); return true;
+  }
+  route(topic, bytes) {
+    const m = RELAY_TOPIC.exec(topic);
+    if (!m || bytes.length > RELAY_TUNE.maxPayload) { this.stats.bad++; return; }
+    let env;
+    try { env = JSON.parse(RELAY_TD.decode(bytes)); } catch (e) { this.stats.bad++; return; }
+    if (!env || typeof env !== 'object' || Array.isArray(env) || !Number.isSafeInteger(env.q) || env.q < 1) { this.stats.bad++; return; }
+    this.stats.got++;
+    if (m[1]) this.fromRoom(topic, m[1], m[2], env); else this.fromList(topic, m[3], env);
+  }
+  fromRoom(topic, code, peer, env) {
+    if (peer === this.id) return;
+    const p = env.p;
+    if (p !== null && (!p || typeof p !== 'object' || Array.isArray(p))) { this.stats.bad++; return; }
+    const probe = this.probes.get(code); if (probe && p !== null) probe.hit = true;
+    if (code !== this.room) return;
+    if (!this.fresh(topic, env.q)) { this.stats.dup++; return; }
+    if (p === null) { if (this.members.delete(peer)) this.ver++; return; }
+    const t = NET_CLOCK.now();
+    let m = this.members.get(peer);
+    if (!m) {
+      if (this.members.size >= RELAY_TUNE.maxMembers) return;
+      m = { peer, presence: null, json: '', at: t, seen: t, obj: null }; this.members.set(peer, m);
+    }
+    m.seen = t;
+    const json = JSON.stringify(p);
+    if (json === m.json) return;
+    try { m.presence = relayFreeze(p, 0); } catch (e) { this.members.delete(peer); this.stats.bad++; return; }
+    m.json = json; m.at = t; m.obj = null; this.ver++;
+  }
+  fromList(topic, code, env) {
+    if (!this.listeners.size) return;
+    const o = env.o;
+    if (typeof o !== 'string' || !RELAY_PEER.test(o) || o === this.id) return;
+    if (!this.fresh(topic, env.q)) { this.stats.dup++; return; }
+    const t = NET_CLOCK.now(), p = env.p;
+    if (p === null) { const e = this.rooms.get(code); if (e && e.owner === o) { this.rooms.delete(code); this.ver++; } return; }
+    if (!p || typeof p !== 'object' || Array.isArray(p)) { this.stats.bad++; return; }
+    const info = { h: String(p.h == null ? '' : p.h).slice(0, 24), n: Math.max(0, Math.min(10, p.n | 0)), o: p.o === 1 ? 1 : 0 };
+    let e = this.rooms.get(code);
+    if (!e) {
+      if (this.rooms.size >= RELAY_TUNE.maxRooms) return;
+      e = { code, owner: o, info: null, sig: '', at: t, seen: t, obj: null }; this.rooms.set(code, e);
+    }
+    e.owner = o; e.seen = t;
+    const sig = JSON.stringify(info);
+    if (sig === e.sig) return;
+    e.info = info; e.sig = sig; e.at = t; e.obj = null; this.ver++;
+  }
+  close() {
+    if (this.closed) return;
+    if (Object.keys(this.mine).length) { try { this.bye(); } catch (e) { } }
+    this.closed = true;
+    NET_CLOCK.cancel(this.timer); NET_CLOCK.cancel(this.flushing); this.timer = this.flushing = null;
+    for (const l of this.links) l.close();
+    for (const w of [...this.waiters]) w(false);
+    this.listeners.clear(); this.members.clear(); this.rooms.clear(); this.ver++;
+  }
+}
 
 function drawMarker(ctx, x, y, t, hot, col) {
   const b = Math.sin(t * 5 + x) * 2.5, r = hot ? 10 : 8; ctx.save(); ctx.translate(x, y - 22 + b);
@@ -2876,11 +3333,11 @@ function syncPhase(g) {
   else if (ph === PH.MEET) { Mini.close(); Over.close(); HUD.hide(); Cin.clear(); Meet.start(); Snd.music('meet'); const me = g.my(); if (me) me.holding = -1; }
   else if (ph === PH.END) { Mini.close(); Over.close(); HUD.hide(); Meet.hide(); Cin.clear(); Snd.music('lobby'); const r = g.result; Snd.play(r && ((g.myRole === 1) === (r.w === 'liar')) ? 'win' : 'lose'); setTimeout(() => { if (APP.g === g && g.phase === PH.END) UI.end(); }, 900); }
 }
-function step(dt) {
+function step(dt, rdt) {
   const g = APP.g; if (!g) return;
   if (g.phase === PH.PLAY && !APP.hidden) { const v = HUD.inputVec(); g.input.dx = v[0]; g.input.dy = v[1]; g.input.lock = Mini.isOpen() || Over.isOpen(); } else { g.input.dx = g.input.dy = 0; }
   g.update(dt); if (g.phase === PH.PLAY) g.moveLocal(dt);
-  if (APP.net) APP.net.tick(dt);
+  if (APP.net) APP.net.tick(rdt || dt);
   syncPhase(g); if (APP.g !== g) return;
   if (g.phase === PH.PLAY) { for (const b of g.bodies) APP.bodyMemo[b.slot] = g.zoneName(b.x, b.y); HUD.refresh(dt); if (Mini.isOpen() && (g.phase !== PH.PLAY)) Mini.close(); }
   else if (g.phase === PH.MEET) Meet.update();
@@ -2899,8 +3356,8 @@ function render(dt) {
 }
 let _lastTs = 0, _errN = 0;
 function frame(ts) {
-  const dt = Math.min(0.05, _lastTs ? (ts - _lastTs) / 1000 : 0.016); _lastTs = ts; APP.t += dt;
-  try { step(dt); render(dt); } catch (e) { if (_errN++ < 5) console.error(e); }
+  const raw = _lastTs ? (ts - _lastTs) / 1000 : 0.016, dt = Math.min(0.05, raw), rdt = clamp(raw, dt, 2); _lastTs = ts; APP.t += dt;
+  try { step(dt, rdt); render(dt); } catch (e) { if (_errN++ < 5) console.error(e); }
   requestAnimationFrame(frame);
 }
 let _bgTimer = 0, _bgLast = 0;
@@ -2915,10 +3372,20 @@ function onVisibility() {
   if (document.hidden) { if (!_bgTimer) { _bgLast = performance.now(); _bgTimer = setInterval(bgStep, 200); } }
   else if (_bgTimer) { clearInterval(_bgTimer); _bgTimer = 0; _lastTs = 0; }
 }
+function joinParam() {
+  try {
+    const sp = new URLSearchParams(location.search); if (!sp.has('join')) return '';
+    const c = (sp.get('join') || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); sp.delete('join');
+    const q = sp.toString(); history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+    return /^[A-Z2-9]{5}$/.test(c) ? c : '';
+  } catch (e) { return ''; }
+}
 function boot() {
   loadProf(); APP.world = new World(MAPDEF); APP.art = new MapArt(APP.world); APP.fog = document.createElement('canvas'); APP.cv = $('cv'); APP.ctx = APP.cv.getContext('2d');
   resize(); addEventListener('resize', resize); HUD.init(); UI.title(); Snd.music('lobby');
-  try { Net.getNs(); } catch (e) {  }
+  try { Net.warm(); } catch (e) { }
+  addEventListener('pagehide', e => { if (e.persisted) return; try { if (APP.net) APP.net.leave(); } catch (x) { } try { Net.dispose(); } catch (x) { } });
+  const jp = joinParam(); if (jp) UI.online(jp);
   document.addEventListener('visibilitychange', onVisibility); addEventListener('pointerdown', () => Snd.unlock(), { once: true }); addEventListener('contextmenu', e => e.preventDefault());
   requestAnimationFrame(frame);
 }
